@@ -1,8 +1,10 @@
 # Addons Developer Suite
 
-A set of four [Claude Skills](https://docs.claude.com) for Firefox add-on
-development: policy compliance, manifest.json correctness, data-collection
-taxonomy, and AMO submission paperwork.
+A set of [Claude Skills](https://docs.claude.com) for Firefox add-on
+development: an entry skill that layers Firefox and AMO rules on top of
+[Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance),
+plus four specialist skills for policy compliance, manifest.json
+correctness, data-collection taxonomy, and AMO submission paperwork.
 
 > [!IMPORTANT]
 > **This suite is unofficial.** It is not built, reviewed, or endorsed by
@@ -18,12 +20,13 @@ taxonomy, and AMO submission paperwork.
 
 | Skill | What it does |
 |---|---|
-| [`firefox-addon-policy-check`](./firefox-addon-policy-check) | Scans an extension's source for patterns that commonly violate Mozilla's [Add-on Policies](https://extensionworkshop.com/documentation/publish/add-on-policies/) — permission scope, remote code loading, CSP relaxation, data collection & consent, monetization rules (ads, affiliate links, crypto miners), source/obfuscation requirements, and "No Surprises" feature disclosure. |
+| [`firefox-extensions`](./firefox-extensions) | Entry point. Holds only what differs in Firefox (both background keys, `gecko.id`, `data_collection_permissions`, `browser.*`, Chrome-only APIs and their Firefox replacements, `web-ext lint`) and routes to the four skills below. Defers to Modern Web Guidance for general web and extension patterns, and overrides its `chrome-extensions` pack where Firefox or AMO differ. Install it with the other four. |
+| [`firefox-addon-policy-check`](./firefox-addon-policy-check) | Scans an extension's source for patterns that commonly violate Mozilla's [Add-on Policies](https://extensionworkshop.com/documentation/publish/add-on-policies/) — permission scope, remote code loading, CSP relaxation, data collection & consent, monetization rules (ads, affiliate links, crypto miners), source/obfuscation requirements, and "No Surprises" feature disclosure. Also flags Chrome-only APIs that Firefox doesn't implement. |
 | [`firefox-addon-manifest-scaffold`](./firefox-addon-manifest-scaffold) | Scaffolds a new `manifest.json`, or lints an existing one for technical/schema problems — Manifest V2 vs. V3 shape mismatches, missing `browser_specific_settings.gecko.id`, invalid `content_security_policy`/`web_accessible_resources` shape, `action` vs. `browser_action` mistakes. |
 | [`firefox-addon-data-taxonomy`](./firefox-addon-data-taxonomy) | Helps classify what data an add-on collects/transmits into Mozilla's `data_collection_permissions` taxonomy, decide required vs. optional, and drafts the manifest snippet plus a compliant custom consent page for pre-Firefox-140 support. |
 | [`firefox-addon-amo-submission`](./firefox-addon-amo-submission) | Drafts and reviews the non-code parts of an AMO submission — listing name/summary/description, and "Notes for Reviewers" (testing credentials, source/build reproduction steps, third-party library source-link table). |
 
-The four are designed to hand off to each other: the policy checker's data-
+The four specialist skills hand off to each other (and `firefox-extensions` sends the agent to the right one): the policy checker's data-
 transmission findings feed the taxonomy helper, the taxonomy helper's output
 feeds the manifest scaffolder, and the submission helper reuses findings
 from all three when drafting reviewer notes and listing copy.

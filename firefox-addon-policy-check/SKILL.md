@@ -56,6 +56,15 @@ live page," not "trust my memory of it."
    It always exits 0 — findings are prompts for a human to look, not a
    pass/fail verdict.
 
+   It also flags Chrome-only APIs that Firefox doesn't implement
+   (`offscreen`, `sidePanel`, `tabCapture`, `desktopCapture`,
+   `identity.getAuthToken`, the Prompt API) and the matching manifest
+   permissions/keys. These findings carry the section
+   `Firefox compatibility (not a policy clause)`: they aren't policy
+   violations, but the feature breaks in Firefox. Report them in their own
+   "Firefox compatibility" section, separate from the policy findings, and
+   don't cite a policy number for them.
+
 3. **Read the findings and reason about them, don't just relay them.** The
    scanner is regex over text; it doesn't understand what the code is *for*.
    A `fetch()` call next to a browsing-history read might be the add-on's
