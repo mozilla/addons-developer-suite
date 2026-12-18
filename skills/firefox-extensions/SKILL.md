@@ -1,6 +1,6 @@
 ---
 name: firefox-extensions
-description: Entry point for building, porting or publishing a Firefox extension (WebExtension / add-on) and getting it ready for addons.mozilla.org (AMO). Use whenever a request mentions Firefox, Gecko, AMO, addons.mozilla.org, web-ext, or making a browser extension work in Firefox or in "all browsers" / "cross-browser", including porting an existing Chrome Web Store extension to Firefox. When the chrome-extensions skill from Modern Web Guidance is also loaded, the Firefox rules here take precedence for anything that has to run in Firefox or be submitted to AMO; keep using Modern Web Guidance for general web, UI and extension patterns. Routes to firefox-addon-manifest-scaffold, firefox-addon-data-taxonomy, firefox-addon-policy-check and firefox-addon-amo-submission. UNOFFICIAL, not built or endorsed by Mozilla; a clean result is never a guarantee AMO will approve the add-on.
+description: Entry point for building, porting or publishing a Firefox extension (WebExtension / add-on) and getting it ready for addons.mozilla.org (AMO). Use whenever a request mentions Firefox, Gecko, AMO, addons.mozilla.org, web-ext, or making a browser extension work in Firefox or in "all browsers" / "cross-browser", including porting an existing Chrome Web Store extension to Firefox. When the chrome-extensions skill from Modern Web Guidance is also loaded, the Firefox rules here take precedence for anything that has to run in Firefox or be submitted to AMO. Explicitly invokes the web-developer skill (Modern Web Guidance) for all extension UI pages (popup, options, sidebar) before applying Firefox-specific rules. Routes to firefox-addon-manifest-scaffold, firefox-addon-data-taxonomy, firefox-addon-policy-check and firefox-addon-amo-submission. UNOFFICIAL, not built or endorsed by Mozilla; a clean result is never a guarantee AMO will approve the add-on.
 ---
 
 # Firefox extensions (unofficial)
@@ -15,16 +15,27 @@ that. Repeat it when you hand over a submission-ready result.
 ## How this fits with Modern Web Guidance
 
 This skill holds only what is different in Firefox, plus AMO review
-readiness. Don't duplicate general guidance:
+readiness. For everything else, delegate explicitly:
 
-- For HTML, CSS, accessibility, performance and security in popups,
-  options pages and sidebars, use the `modern-web-guidance` skill if it is
-  installed. Its Baseline data already covers Firefox.
-- For general extension architecture, the `chrome-extensions` skill is fine
-  **except** where it conflicts with the rules below. Where it does, follow
-  this skill. Never create a `CHROMEWEBSTORE.md` as the only store file for
-  a Firefox target, and don't follow its Chrome Web Store publishing steps
-  for AMO.
+**Invoke the `web-developer` skill** (from Modern Web Guidance) whenever
+you are about to write or review HTML, CSS, or JavaScript for an extension
+page — popup, options page, sidebar, devtools panel, or any page loaded
+from `web_accessible_resources`. Do this *before* applying the
+Firefox-specific rules below, not instead of them. The `web-developer`
+skill covers semantic HTML, accessibility (ARIA, focus management, colour
+contrast), CSS layout, performance, and security (CSP, XSS prevention)
+for the web platform; this skill adds only the Firefox/AMO-specific layer
+on top.
+
+If `web-developer` is not installed, say so and point the user to
+`https://github.com/GoogleChrome/modern-web-guidance-src` to install it.
+Don't silently skip the web platform checks.
+
+**`chrome-extensions` from Modern Web Guidance** covers general extension
+architecture and is fine to follow *except* where it conflicts with the
+rules below. Where it does, follow this skill. Never create a
+`CHROMEWEBSTORE.md` as the only store file for a Firefox target, and
+don't follow its Chrome Web Store publishing steps for AMO.
 
 ## Firefox rules (override Chrome-only guidance)
 
@@ -82,10 +93,19 @@ The sibling skills are installed next to this one. Use their scripts at
 `<skills_dir>/<skill>/scripts/`. If a sibling is missing, say so and point
 the user to this suite's README rather than improvising its checks.
 
-**New extension.** Scaffold `manifest.json` from
-`firefox-addon-manifest-scaffold`'s default cross-browser template (both
-background keys, `gecko.id`, `data_collection_permissions`). Then build features
-following Modern Web Guidance for the UI.
+**New extension.** In this order:
+1. Scaffold `manifest.json` from `firefox-addon-manifest-scaffold`'s
+   default cross-browser template (both background keys, `gecko.id`,
+   `data_collection_permissions`).
+2. **Invoke `web-developer`** before writing any popup/options/sidebar
+   HTML, CSS, or JS. Apply its guidance for semantic markup, accessible
+   interactive controls (buttons not divs, focus trapping in modals,
+   sufficient colour contrast), security (never `innerHTML` with
+   untrusted input, set a strict CSP), and performance (don't block the
+   main thread, lazy-load what isn't needed on open). Then layer the
+   Firefox rules from this skill on top.
+3. For the background script, follow rule 1 (both keys) and keep state
+   in `storage`.
 
 **Porting from Chrome.** In this order:
 1. Run `firefox-addon-policy-check`'s `scan_addon.py`. Its
@@ -94,10 +114,13 @@ following Modern Web Guidance for the UI.
 2. Lint the manifest with `firefox-addon-manifest-scaffold`'s
    `lint_manifest.py` and add the `background.scripts`, `gecko.id` and
    `sidebar_action` keys.
-3. Map the Chrome Web Store data-use disclosure onto
+3. **Invoke `web-developer`** to review the existing popup/options/sidebar
+   code for web platform issues (accessibility, security, layout) that
+   Chrome may have tolerated but should be fixed before an AMO submission.
+4. Map the Chrome Web Store data-use disclosure onto
    `data_collection_permissions` with `firefox-addon-data-taxonomy`. The
    CWS form is not a substitute.
-4. Run `web-ext lint` and load it in Firefox.
+5. Run `web-ext lint` and load it in Firefox.
 
 **Before submitting to AMO.** Run `firefox-addon-policy-check`, then
 `firefox-addon-amo-submission` for the listing text, Notes for Reviewers,
