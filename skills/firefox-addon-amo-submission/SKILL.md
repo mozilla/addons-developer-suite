@@ -104,9 +104,19 @@ and say plainly that the check wasn't run.
 
 ## Submitting
 
-Once `AMO.md` is complete and `web-ext lint` is clean, offer to run:
+Once `AMO.md` is complete and `web-ext lint` is clean, offer to run
+`submit_to_amo.py` with `--dry-run` first so the user can review the full
+preview. Only proceed to a live submission after the user has seen the
+preview and explicitly said to go ahead.
+
+**Never pipe automatic confirmation to the script** (e.g. `echo "yes" | python3 submit_to_amo.py …`). The confirmation gate exists for the user, not the assistant. AMO submissions — even to staging — are actions visible to Mozilla's review queue and cannot be trivially undone. Always show the dry-run output, wait for the user's explicit go-ahead, and only then run the live submission.
 
 ```bash
+# Step 1 — show the user the full preview
+python3 <skill_dir>/firefox-addon-amo-submission/scripts/submit_to_amo.py \
+    <extension_root> --dry-run
+
+# Step 2 — only after the user confirms, run for real
 python3 <skill_dir>/firefox-addon-amo-submission/scripts/submit_to_amo.py \
     <extension_root> [--attribution]
 ```

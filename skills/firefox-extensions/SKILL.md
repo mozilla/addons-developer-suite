@@ -101,8 +101,13 @@ following Modern Web Guidance for the UI.
 
 **Before submitting to AMO.** Run `firefox-addon-policy-check`, then
 `firefox-addon-amo-submission` for the listing text, Notes for Reviewers,
-source and build steps, and third-party library links. Don't submit
-anything for the user. Show them what's ready and let them file it.
+source and build steps, and third-party library links.
+
+Always run `submit_to_amo.py --dry-run` and show the user the full preview
+before doing a live submission. Never auto-confirm the script's confirmation
+prompt (e.g. by piping `echo "yes"`). The user must review the preview and
+explicitly say to proceed — AMO submissions are visible to Mozilla's review
+queue and cannot be trivially undone.
 
 ## Keep it current
 
