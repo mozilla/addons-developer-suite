@@ -45,6 +45,23 @@ dependencies must come from the official package manager registry at
 build time, or be included directly in the submitted source package — no
 "trust me, it's on my machine."
 
+**`build-for-amo` script (Firefox 153+).** If the project uses npm, add a
+`build-for-amo` script to `package.json` that turns a clean checkout of the
+submitted source into the exact package that was uploaded, e.g.:
+
+```json
+"scripts": {
+  "build-for-amo": "npm ci && npm run build && web-ext build --source-dir dist --overwrite-dest"
+}
+```
+
+With it, AMO can build the source itself instead of a reviewer following
+written steps. It doesn't replace uploading the source archive, and the
+written steps still belong in Notes for Reviewers (tool versions, Node/npm
+versions, where the output lands) as a fallback. The details of how AMO
+runs it can change; check Extension Workshop's source code submission page
+before relying on it.
+
 Obfuscated code — code deliberately written to hide what it does, as
 distinct from ordinary minification for file size — is never acceptable
 regardless of what's disclosed in the notes.

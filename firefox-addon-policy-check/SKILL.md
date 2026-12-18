@@ -65,6 +65,19 @@ live page," not "trust my memory of it."
    "Firefox compatibility" section, separate from the policy findings, and
    don't cite a policy number for them.
 
+   Then run **`web-ext lint`** on the same root (on the build output if the
+   project has a build step):
+   ```bash
+   web-ext lint --source-dir <extension_root> --output json --boring
+   ```
+   It's Mozilla's own validator, the one AMO runs on upload, and it catches
+   schema and API problems this scanner doesn't. If `web-ext` isn't on the
+   PATH or in `node_modules/.bin`, ask the user before running it through
+   `npx` (that downloads it), and say in the report that it wasn't run.
+   Put its errors at the top of the report: AMO rejects uploads that have
+   them. Where it overlaps with the scanner (e.g. `UNSUPPORTED_API` and the
+   Firefox compatibility findings), merge them instead of listing twice.
+
 3. **Read the findings and reason about them, don't just relay them.** The
    scanner is regex over text; it doesn't understand what the code is *for*.
    A `fetch()` call next to a browsing-history read might be the add-on's
@@ -88,6 +101,10 @@ live page," not "trust my memory of it."
 
    ## Summary
    [1-3 sentences: overall shape of what was found]
+
+   ## web-ext lint
+   [Error/warning counts, then each error with its code and file. If it
+   wasn't run, say so and why.]
 
    ## Findings worth reviewing
    [Group by policy section number. For each: what was found, the file/line,

@@ -269,6 +269,37 @@ def check_manifest(root, manifest_path):
         )
 
 
+BUILD_TOOLS = {
+    "webpack", "vite", "rollup", "esbuild", "parcel", "typescript", "tsup",
+    "@babel/core", "terser", "wxt", "plasmo", "@crxjs/vite-plugin",
+}
+
+
+def check_build_for_amo(root):
+    """3.1: an npm project with a build step should ship a build-for-amo script."""
+    pkg_path = os.path.join(root, "package.json")
+    if not os.path.isfile(pkg_path):
+        return
+    try:
+        with open(pkg_path, "r", encoding="utf-8") as f:
+            pkg = json.load(f)
+    except Exception:
+        return
+    scripts = pkg.get("scripts", {}) or {}
+    deps = set((pkg.get("devDependencies") or {})) | set((pkg.get("dependencies") or {}))
+    has_build = "build" in scripts or bool(deps & BUILD_TOOLS)
+    if not has_build or "build-for-amo" in scripts:
+        return
+    add_finding(
+        "3.1 (source code submission)", "info", "package.json", None,
+        "This npm project has a build step but no `build-for-amo` script. "
+        "Adding one (Firefox 153+) lets AMO build the submitted source "
+        "itself: it should go from a clean checkout to the exact uploaded "
+        "package, e.g. `npm ci && npm run build && web-ext build ...`. "
+        "Reviewers still need the source archive and written build steps.",
+    )
+
+
 REMOTE_URL_RE = re.compile(r"""["'`]https?://[^"'`\s]+["'`]""")
 LOCALHOST_RE = re.compile(r"://(localhost|127\.0\.0\.1|0\.0\.0\.0)")
 
@@ -421,6 +452,7 @@ def main():
         check_manifest(root, m)
 
     scan_code_files(root)
+    check_build_for_amo(root)
 
     if CHROME_NAMESPACE_HITS:
         first_file, first_line = CHROME_NAMESPACE_HITS[0]

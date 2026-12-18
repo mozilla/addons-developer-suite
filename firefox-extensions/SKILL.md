@@ -67,11 +67,14 @@ readiness. Don't duplicate general guidance:
    Check MDN's API list before using anything else that isn't in it.
 8. **Minified code needs source.** Bundling and minifying are allowed,
    but reviewers need the original source and exact build steps
-   (policy 3.1). Obfuscation is never allowed.
-9. **Test in Firefox.** Run `web-ext lint` (Mozilla's addons-linter)
-   yourself when `web-ext` is available (`npx web-ext lint`), and load the
-   add-on through `about:debugging` or `web-ext run`. "Load unpacked in
-   Chrome" doesn't count as testing it for Firefox.
+   (policy 3.1). For npm projects, add a `build-for-amo` script so AMO can
+   build it (Firefox 153+). Obfuscation is never allowed.
+9. **Test in Firefox.** Run `web-ext lint --source-dir <root> --output json`
+   yourself (it's the validator AMO runs on upload); if `web-ext` isn't
+   installed, ask before using `npx`, which downloads it. Details are in
+   `firefox-addon-manifest-scaffold`'s "Run web-ext lint" section. Then
+   load the add-on through `about:debugging` or `web-ext run`. "Load
+   unpacked in Chrome" doesn't count as testing it for Firefox.
 
 ## Workflows
 
@@ -79,9 +82,9 @@ The sibling skills are installed next to this one. Use their scripts at
 `<skills_dir>/<skill>/scripts/`. If a sibling is missing, say so and point
 the user to this suite's README rather than improvising its checks.
 
-**New extension.** Scaffold `manifest.json` with
-`firefox-addon-manifest-scaffold` using the rules above (both background
-keys, `gecko.id`, `data_collection_permissions`). Then build features
+**New extension.** Scaffold `manifest.json` from
+`firefox-addon-manifest-scaffold`'s default cross-browser template (both
+background keys, `gecko.id`, `data_collection_permissions`). Then build features
 following Modern Web Guidance for the UI.
 
 **Porting from Chrome.** In this order:
