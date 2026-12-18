@@ -136,11 +136,25 @@ addons-developer-suite/
 │       └── scripts/
 │           ├── submit_to_amo.py      — signs and submits via web-ext
 │           └── scan_third_party_libs.py
+├── *.skill         — packaged copy of each skills/<name>/ (built, see below)
 ├── AMO.md          — submission project file template
 ├── bin/
 │   └── install.js  — npx installer for Claude Code / Cursor
+├── tools/
+│   └── package-skills.mjs — rebuilds the *.skill archives
 └── package.json
 ```
+
+The `*.skill` files at the root are generated from `skills/`. After changing
+anything under `skills/`, rebuild and commit them together:
+
+```bash
+npm run package-skills   # rebuild every <name>.skill
+npm run check-skills     # exit 1 if any archive is stale, missing or orphaned
+```
+
+The archives are built deterministically, so an unchanged skill produces
+byte-identical output and `check-skills` is safe to run in CI.
 
 Each skill is self-contained: `SKILL.md` contains the triggering description
 and instructions; `scripts/` holds the scanners and submission tooling (Python,

@@ -27,6 +27,8 @@
     "LICENSE"
   ],
   "scripts": {
-    "install-skills": "node bin/install.js"
+    "install-skills": "node bin/install.js",
+    "package-skills": "node tools/package-skills.mjs",
+    "check-skills": "node tools/package-skills.mjs --check"
   }
 }
