@@ -8,6 +8,24 @@ policy risks, that's `firefox-addon-policy-check`; for manifest schema,
 `firefox-addon-manifest-scaffold`; for data collection taxonomy,
 `firefox-addon-data-taxonomy`.
 
+## Required metadata for listed add-ons
+
+The AMO submission API enforces these fields for `--channel listed` submissions.
+Missing either causes a 400 Bad Request and aborts `web-ext sign`.
+
+- **`version.license`** — SPDX license slug (e.g. `MIT`, `GPL-3.0-only`,
+  `MPL-2.0`, `all-rights-reserved`). Case-sensitive; use the exact SPDX
+  identifier from https://spdx.org/licenses/ — `mit` (lowercase) is rejected.
+- **`categories`** — at least one AMO category slug (e.g. `feeds-news-blogging`,
+  `other`). Must be a top-level key in the `--amo-metadata` JSON, not nested
+  under an `"addon"` wrapper.
+
+**`AMO_BASE_URL` must include `/api/v5/`** — web-ext appends `addons/` to the
+base URL you supply. Without the path suffix, it hits the HTML site and dies
+with `Unexpected token '<'` before any real API call is made.
+Correct: `https://addons.allizom.org/api/v5/` (staging) or
+`https://addons.mozilla.org/api/v5/` (production).
+
 ## Listing text (name + summary + description)
 
 Check the draft against these before anything else:
