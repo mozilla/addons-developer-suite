@@ -5,6 +5,68 @@ Sourced from MDN's `manifest.json` documentation and Mozilla's
 linting — not the Add-on Policies (that's the `firefox-addon-policy-check`
 skill) and not the data-collection taxonomy (that's `firefox-addon-data-taxonomy`).
 
+## Default template (cross-browser MV3)
+
+Start every new extension from this shape unless the user says otherwise.
+It loads in Firefox and in Chrome from the same files, and already has the
+three keys AMO blocks on (`gecko.id`, `data_collection_permissions`, and a
+background Firefox can run). Drop the keys the extension doesn't need
+(`background`, `action`, `options_ui`, the sidebar keys) rather than leaving
+empty ones.
+
+```json
+{
+  "manifest_version": 3,
+  "name": "My Extension",
+  "version": "1.0.0",
+  "description": "One line that says what it does.",
+  "icons": { "48": "icons/icon-48.png", "96": "icons/icon-96.png" },
+  "background": {
+    "scripts": ["background.js"],
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "My Extension",
+    "default_popup": "popup/popup.html"
+  },
+  "options_ui": { "page": "options/options.html", "open_in_tab": false },
+  "permissions": ["storage"],
+  "host_permissions": [],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "my-extension@example.org",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["none"] }
+    },
+    "gecko_android": { "strict_min_version": "142.0" }
+  }
+}
+```
+
+Notes on the defaults:
+
+- **Both background keys.** Firefox runs `scripts` (as an event page) and
+  ignores `service_worker`; Chrome does the opposite. Pointing both at the
+  same file means the background code must work in both: no
+  `importScripts()` (list extra files in `scripts`, or bundle), no
+  service-worker lifecycle events, state kept in `storage`.
+- **`strict_min_version` 140 / 142.** That is where Firefox's built-in
+  data-collection consent starts, so no custom consent page is needed. If
+  the user must support older Firefox (e.g. 128 ESR), lower it and build
+  the consent page with `firefox-addon-data-taxonomy`.
+- **`"required": ["none"]`** is only correct if nothing leaves the device.
+  If anything is sent anywhere, classify it with `firefox-addon-data-taxonomy`
+  before writing this key.
+- **A sidebar** needs both keys, pointing at the same page, because Firefox
+  has no `side_panel`:
+  ```json
+  "side_panel": { "default_path": "sidebar/sidebar.html" },
+  "sidebar_action": { "default_panel": "sidebar/sidebar.html", "default_title": "My Extension" }
+  ```
+  Add the `sidePanel` permission only for Chrome; Firefox ignores it.
+- **Firefox-only extension?** Drop `service_worker` and `side_panel`. Keep
+  everything else.
+
 ## Mandatory keys, always
 
 `manifest_version` (2 or 3), `name`, `version`. `default_locale` must be
@@ -133,6 +195,8 @@ error, not a warning.
 
 ## Quick scaffold checklist
 
+Start from the default template above; this list is for checking it.
+
 1. Pick MV2 or MV3.
 2. `name`, `version`, `description`.
 3. `browser_specific_settings.gecko.id` (+ `strict_min_version` if relevant)
@@ -148,7 +212,8 @@ error, not a warning.
 9. `web_accessible_resources` only for files a web page or other extension
    genuinely needs to load directly.
 
-After scaffolding or editing, remind the user to run `web-ext lint` (the
-actual Mozilla-maintained linter) and load the extension temporarily in
-Firefox (`about:debugging`) — this reference file is a heuristic aid, not a
+After scaffolding or editing, run `web-ext lint` (the actual
+Mozilla-maintained linter; see the skill's "Run web-ext lint" section) and
+tell the user to load the extension temporarily in Firefox
+(`about:debugging`) — this reference file is a heuristic aid, not a
 substitute for either.

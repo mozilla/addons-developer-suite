@@ -92,3 +92,15 @@ Suggest the user run `firefox-addon-policy-check` afterward to confirm the
 code's actual behavior matches what got declared here — this skill can help
 pick the right taxonomy keys, but it can't independently verify the code
 lives up to the declaration.
+
+If the extension project has an `AMO.md` (the submission project file from the
+firefox-extensions suite), offer to populate the Data collection section:
+
+1. Write the final `data_collection_permissions` manifest snippet into the
+   "Manifest snippet" subsection.
+2. Summarize what leaves the browser, which taxonomy keys were chosen, and
+   whether each is required or optional into the "Classification rationale"
+   subsection.
+
+Keep the rationale human-readable — a reviewer will read it, not just the
+manifest declaration.

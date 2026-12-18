@@ -37,6 +37,69 @@ MINER_SIGNATURES = [
 
 FINDINGS = []
 
+# Firefox compatibility, not policy: APIs that Chrome-oriented guidance (and
+# the agents that follow it) reach for, but that Firefox does not implement.
+# Firefox reads `chrome.*` as an alias, so code using these loads fine and
+# then fails at runtime. Sourced from MDN's WebExtensions API list; re-check
+# there if Firefox adds any of them.
+COMPAT_SECTION = "Firefox compatibility (not a policy clause)"
+CHROME_ONLY_APIS = [
+    (
+        re.compile(r"\b(?:chrome|browser)\.offscreen\b"),
+        "`offscreen` API",
+        "Firefox has no offscreen documents. Its MV3 background runs as an "
+        "event page with full DOM access, so DOM, audio or clipboard work can "
+        "run in the background script itself. Feature-detect "
+        "(`if (browser.offscreen)`) and fall back.",
+    ),
+    (
+        re.compile(r"\b(?:chrome|browser)\.sidePanel\b"),
+        "`sidePanel` API",
+        "Firefox uses the `sidebar_action` manifest key and "
+        "`browser.sidebarAction` instead. Declare both `side_panel` and "
+        "`sidebar_action` for a cross-browser sidebar, and feature-detect "
+        "which API to call.",
+    ),
+    (
+        re.compile(r"\b(?:chrome|browser)\.tabCapture\b"),
+        "`tabCapture` API",
+        "Firefox has no `tabCapture`. The closest option is "
+        "`navigator.mediaDevices.getDisplayMedia()` from an extension page, "
+        "where the user picks the tab. Feature-detect and fall back.",
+    ),
+    (
+        re.compile(r"\b(?:chrome|browser)\.desktopCapture\b"),
+        "`desktopCapture` API",
+        "Firefox has no `desktopCapture`. Use "
+        "`navigator.mediaDevices.getDisplayMedia()` from an extension page.",
+    ),
+    (
+        re.compile(r"\bidentity\.getAuthToken\b"),
+        "`identity.getAuthToken()`",
+        "Firefox does not implement `getAuthToken` (it is tied to the signed-in "
+        "Chrome account). Use `identity.launchWebAuthFlow()` with "
+        "`identity.getRedirectURL()`, which works in both browsers.",
+    ),
+    (
+        re.compile(r"\bLanguageModel\s*\.\s*(?:create|availability|params)\b"
+                   r"|\bai\.languageModel\b"),
+        "Prompt API (`LanguageModel`)",
+        "Firefox has no Prompt API. Feature-detect "
+        "(`'LanguageModel' in self`) and give the feature a fallback or hide "
+        "it, and say in the listing that it needs Chrome's built-in AI if "
+        "there is no fallback.",
+    ),
+]
+CHROME_ONLY_PERMISSIONS = {
+    "offscreen": "offscreen documents",
+    "sidePanel": "the side panel (use `sidebar_action` in Firefox)",
+    "tabCapture": "tab capture",
+    "desktopCapture": "desktop capture",
+}
+# Counts chrome.* call sites so we can suggest browser.* once, not per line.
+CHROME_NAMESPACE_RE = re.compile(r"\bchrome\.(?!google|com\b)[a-z][A-Za-z]*\.")
+CHROME_NAMESPACE_HITS = []  # (relpath, lineno)
+
 
 def add_finding(policy, severity, path, line, message, snippet=""):
     FINDINGS.append(
@@ -176,6 +239,25 @@ def check_manifest(root, manifest_path):
                 csp_str,
             )
 
+    chrome_only = sorted(
+        set(permissions + optional_permissions) & set(CHROME_ONLY_PERMISSIONS)
+    )
+    for perm in chrome_only:
+        add_finding(
+            COMPAT_SECTION, "review", path, None,
+            f"Permission `{perm}` is Chrome-only: Firefox has no API for "
+            f"{CHROME_ONLY_PERMISSIONS[perm]}. Firefox ignores the unknown "
+            "permission with a warning, but any code that relies on it will "
+            "fail there. Feature-detect the API and provide a Firefox path.",
+        )
+    if "side_panel" in manifest and "sidebar_action" not in manifest:
+        add_finding(
+            COMPAT_SECTION, "review", path, None,
+            "`side_panel` is declared without `sidebar_action`, so the "
+            "extension has no sidebar in Firefox. Add a `sidebar_action` key "
+            "pointing at the same page.",
+        )
+
     user_scripts_perm = "userScripts" in permissions or "userScripts" in optional_permissions
     if user_scripts_perm:
         add_finding(
@@ -185,6 +267,37 @@ def check_manifest(root, manifest_path):
             "confirm that's what this extension does and that installed scripts "
             "are visible/removable by the user.",
         )
+
+
+BUILD_TOOLS = {
+    "webpack", "vite", "rollup", "esbuild", "parcel", "typescript", "tsup",
+    "@babel/core", "terser", "wxt", "plasmo", "@crxjs/vite-plugin",
+}
+
+
+def check_build_for_amo(root):
+    """3.1: an npm project with a build step should ship a build-for-amo script."""
+    pkg_path = os.path.join(root, "package.json")
+    if not os.path.isfile(pkg_path):
+        return
+    try:
+        with open(pkg_path, "r", encoding="utf-8") as f:
+            pkg = json.load(f)
+    except Exception:
+        return
+    scripts = pkg.get("scripts", {}) or {}
+    deps = set((pkg.get("devDependencies") or {})) | set((pkg.get("dependencies") or {}))
+    has_build = "build" in scripts or bool(deps & BUILD_TOOLS)
+    if not has_build or "build-for-amo" in scripts:
+        return
+    add_finding(
+        "3.1 (source code submission)", "info", "package.json", None,
+        "This npm project has a build step but no `build-for-amo` script. "
+        "Adding one (Firefox 153+) lets AMO build the submitted source "
+        "itself: it should go from a clean checkout to the exact uploaded "
+        "package, e.g. `npm ci && npm run build && web-ext build ...`. "
+        "Reviewers still need the source archive and written build steps.",
+    )
 
 
 REMOTE_URL_RE = re.compile(r"""["'`]https?://[^"'`\s]+["'`]""")
@@ -214,6 +327,19 @@ def scan_line_patterns(root, path, lineno, line):
             "must be self-contained and must not load remote code.",
             line,
         )
+
+    for pattern, api_name, advice in CHROME_ONLY_APIS:
+        if pattern.search(line):
+            add_finding(
+                COMPAT_SECTION, "review", rp, lineno,
+                f"Uses {api_name}, which Firefox does not support. The "
+                f"extension still installs, but this code fails at runtime in "
+                f"Firefox. {advice}",
+                line,
+            )
+
+    if CHROME_NAMESPACE_RE.search(line):
+        CHROME_NAMESPACE_HITS.append((rp, lineno))
 
     for sig in MINER_SIGNATURES:
         if sig in line.lower():
@@ -326,6 +452,19 @@ def main():
         check_manifest(root, m)
 
     scan_code_files(root)
+    check_build_for_amo(root)
+
+    if CHROME_NAMESPACE_HITS:
+        first_file, first_line = CHROME_NAMESPACE_HITS[0]
+        files = sorted({f for f, _ in CHROME_NAMESPACE_HITS})
+        add_finding(
+            COMPAT_SECTION, "info", first_file, first_line,
+            f"{len(CHROME_NAMESPACE_HITS)} `chrome.*` API call site(s) across "
+            f"{len(files)} file(s). Firefox supports `chrome.*` (callbacks) as "
+            "an alias, so this is not a bug. For new code, `browser.*` with "
+            "promises works in Firefox and in current Chrome (148+); pick one "
+            "style and use it consistently.",
+        )
 
     result = {
         "disclaimer": (
@@ -357,7 +496,10 @@ def main():
               f"{result['counts']['info']} informational note(s).\n")
         for f in FINDINGS:
             loc = f["file"] + (f":{f['line']}" if f["line"] else "")
-            print(f"[{f['severity'].upper()}] {loc} — policy {f['policy_section']}")
+            label = f["policy_section"]
+            if label != COMPAT_SECTION:
+                label = f"policy {label}"
+            print(f"[{f['severity'].upper()}] {loc} — {label}")
             print(f"    {f['message']}")
             if f["snippet"]:
                 print(f"    > {f['snippet']}")

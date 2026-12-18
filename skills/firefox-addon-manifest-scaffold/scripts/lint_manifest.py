@@ -95,13 +95,20 @@ def lint(manifest):
     # background shape
     bg = manifest.get("background")
     if bg is not None:
-        if "service_worker" in bg:
-            add("warn", "`background.service_worker` is set, but Firefox doesn't support "
-                        "extension background service workers (Firefox bug 1573659) — Firefox "
-                        "falls back to `background.scripts`/`background.page` if present. If "
-                        "you want this manifest to also run well in Chrome/Safari, keep "
-                        "`scripts` alongside `service_worker` rather than relying on the "
-                        "service worker alone.")
+        has_fallback = "scripts" in bg or "page" in bg
+        if "service_worker" in bg and not has_fallback:
+            add("error", "`background.service_worker` is set with no `background.scripts` or "
+                        "`background.page`. Firefox doesn't support extension background "
+                        "service workers (Firefox bug 1573659), so in Firefox this extension "
+                        "runs no background code at all. Add `\"scripts\": [\"<same file>\"]` "
+                        "next to `service_worker`: Firefox uses `scripts`, Chrome uses "
+                        "`service_worker`, and the same manifest works in both. (`web-ext "
+                        "lint` reports this as MANIFEST_FIELD_UNSUPPORTED, an error.)")
+        if mv == 3 and has_fallback and "service_worker" not in bg:
+            add("info", "MV3 `background` has `scripts`/`page` but no `service_worker`. Fine "
+                        "for Firefox; if this extension should also run in Chrome, add "
+                        "`\"service_worker\"` pointing at the same file (Chrome needs it and "
+                        "ignores `scripts`).")
         if mv == 3 and bg.get("persistent") is True:
             add("error", "`background.persistent: true` is not allowed in Manifest V3 — "
                           "MV3 background pages default to non-persistent (event pages) and "
@@ -116,6 +123,11 @@ def lint(manifest):
     if mv == 2 and "action" in manifest:
         add("error", "`action` is present but this is a Manifest V2 manifest — "
                       "MV2 uses `browser_action` (or `page_action`) instead.")
+
+    if "side_panel" in manifest and "sidebar_action" not in manifest:
+        add("warn", "`side_panel` is Chrome-only; Firefox ignores it, so this extension has no "
+                     "sidebar in Firefox. Add `sidebar_action` with `default_panel` pointing at "
+                     "the same page.")
 
     # host_permissions only valid in MV3
     if "host_permissions" in manifest and mv == 2:

@@ -1,0 +1,32 @@
+{
+  "name": "addons-developer-suite",
+  "version": "0.1.0",
+  "description": "Firefox add-on skills for Claude Code, Cursor, and Codex — the Firefox and AMO layer on top of Modern Web Guidance.",
+  "keywords": [
+    "firefox",
+    "firefox-extension",
+    "web-extension",
+    "amo",
+    "addons-mozilla-org",
+    "claude",
+    "cursor",
+    "ai-skills"
+  ],
+  "homepage": "https://github.com/mozilla/addons-developer-suite",
+  "license": "MPL-2.0",
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "install-firefox-skills": "./bin/install.js"
+  },
+  "files": [
+    "bin/",
+    "skills/",
+    "AMO.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "install-skills": "node bin/install.js"
+  }
+}

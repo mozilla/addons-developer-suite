@@ -50,7 +50,11 @@ unexpected behavior after install.
   build instructions. Obfuscated code, or code that hides what it does, is
   never allowed — even minification for size is fine, obfuscation to hide
   intent is not.
-  - *What the scanner can check*: heuristics for obfuscated-looking code
+  - For npm projects, a `build-for-amo` script in `package.json` (Firefox
+    153+) lets AMO build the submitted source itself; it complements the
+    source archive and written build steps rather than replacing them.
+  - *What the scanner can check*: whether an npm project with a build step
+    has a `build-for-amo` script; heuristics for obfuscated-looking code
     outside of clearly-marked vendor/lib directories (single huge line,
     unusual identifier entropy, `eval`/`Function` construction from encoded
     strings). This is a heuristic, not proof of obfuscation — plenty of
