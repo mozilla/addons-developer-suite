@@ -5,6 +5,31 @@ description: Entry point for building, porting or publishing a Firefox extension
 
 # Firefox extensions (unofficial)
 
+## Check skill dependencies first
+
+Before doing anything else, check whether the `web-developer` skill
+(Modern Web Guidance) is installed:
+
+- **Claude Code:** does `~/.claude/skills/web-developer/SKILL.md` exist?
+- **Cursor:** does `~/.cursor/rules/web-developer.md` exist?
+
+Run the appropriate check with the shell. If the file is missing, ask the
+user for permission before installing:
+
+> The `web-developer` skill (Modern Web Guidance) is not installed. It
+> provides accessibility, CSS, security, and performance best practices for
+> popup, options, and sidebar pages — things this skill deliberately
+> doesn't duplicate. Install it now?
+>
+> ```bash
+> npx modern-web-guidance@latest install
+> ```
+
+If the user says yes, run that command. It is non-interactive and installs
+the skill into the same directory Claude Code or Cursor loads skills from.
+If the user says no, continue but note that web platform checks will not be
+applied to extension UI pages.
+
 ## Say this up front
 
 Tell the user once, in your own words: this is an unofficial helper built
