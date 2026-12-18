@@ -135,7 +135,15 @@ live page," not "trust my memory of it."
    (`personallyIdentifyingInfo`, `browsingActivity`, `technicalAndInteraction`,
    etc.) so the user isn't left guessing what to put in the manifest.
 
-6. **Offer to re-run after fixes.** This is the kind of thing people iterate
+6. **Offer to populate the Permissions section of `AMO.md`.** If the
+   extension project has an `AMO.md` (the submission project file from the
+   firefox-extensions suite), offer to fill in its Permissions table with one
+   row per manifest permission, drawing the justification from the scan
+   findings. Be concrete — "reads all tabs to highlight search terms" is
+   useful; "required for functionality" is not. Mark as `TODO` any permission
+   whose purpose couldn't be inferred from the code alone.
+
+7. **Offer to re-run after fixes.** This is the kind of thing people iterate
    on — flag a few things, they patch the manifest or code, they'll likely
    want a re-scan.
 
