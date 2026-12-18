@@ -76,7 +76,11 @@ def _extract_section(md, heading):
         re.IGNORECASE | re.MULTILINE | re.DOTALL,
     )
     m = pattern.search(md)
-    return m.group(1).strip() if m else ""
+    if not m:
+        return ""
+    # Drop the "---" rule that separates sections in the AMO.md template, so
+    # it doesn't leak into the last field (e.g. categories, approval_notes).
+    return re.sub(r"(?:\n\s*-{3,}\s*)+\Z", "", m.group(1).strip()).strip()
 
 
 def _extract_subsection(section_text, heading):
